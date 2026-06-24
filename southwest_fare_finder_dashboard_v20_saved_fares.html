@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Southwest Fare Finder Dashboard</title>
+  <style>
+    :root{
+      --sw-blue:#304CB2;
+      --sw-dark:#111B4E;
+      --sw-light:#EEF3FF;
+      --sw-yellow:#FFBF27;
+      --sw-red:#D5152E;
+      --green:#16803C;
+      --border:#d9deef;
+      --text:#141b34;
+      --muted:#64708b;
+      --bg:#f6f8ff;
+      --card:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    header{
+      background:linear-gradient(135deg,var(--sw-blue),var(--sw-dark));
+      color:white;
+      padding:20px 24px;
+      border-bottom:5px solid var(--sw-yellow);
+    }
+    header h1{
+      margin:0 0 4px;
+      font-size:24px;
+      letter-spacing:.2px;
+    }
+    header p{margin:0;color:#dce5ff;font-size:14px}
+    .wrap{padding:18px;max-width:1500px;margin:0 auto}
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:14px;
+      box-shadow:0 4px 16px rgba(17,27,78,.08);
+      padding:14px;
+    }
+    .card h2{
+      margin:0 0 12px;
+      font-size:18px;
+      color:var(--sw-dark);
+    }
+    label{
+      display:block;
+      font-size:12px;
+      font-weight:700;
+      color:var(--muted);
+      margin-bottom:5px;
+    }
+    input, select, textarea, button{
+      font-family:inherit;
+      font-size:14px;
+    }
+    input, select, textarea{
+      width:100%;
+      padding:9px 10px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:white;
+      color:var(--text);
+    }
+    textarea{min-height:84px;resize:vertical}
+    .row{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .row.three{grid-template-columns: repeat(3, 1fr)}
+    .row.two{grid-template-columns: repeat(2, 1fr)}
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      margin-top:10px;
+    }
+    button{
+      border:0;
+      border-radius:999px;
+      padding:10px 14px;
+      background:var(--sw-blue);
+      color:white;
+      cursor:pointer;
+      font-weight:700;
+    }
+    button.secondary{background:var(--sw-dark)}
+    button.yellow{background:var(--sw-yellow);color:var(--sw-dark)}
+    button.red{background:var(--sw-red)}
+    button.ghost{
+      background:#eef2ff;
+      color:var(--sw-blue);
+      border:1px solid var(--border);
+    }
+    button:disabled{
+      background:#b7bed6;
+      cursor:not-allowed;
+    }
+    .statbar{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:10px;
+      margin:14px 0;
+    }
+    .stat{
+      background:white;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+    }
+    .stat .num{
+      font-size:22px;
+      font-weight:800;
+      color:var(--sw-blue);
+    }
+    .stat .label{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:2px;
+    }
+    table{
+      width:100%;
+      table-layout:fixed;
+      border-collapse:separate;
+      border-spacing:0;
+      background:white;
+      border:1px solid var(--border);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    th, td{
+      border-bottom:1px solid var(--border);
+      padding:9px 8px;
+      font-size:13px;
+      text-align:left;
+      vertical-align:middle;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    #resultsTable th:nth-child(1), #resultsTable td:nth-child(1){width:44px; text-align:center;}
+    #resultsTable th:nth-child(2), #resultsTable td:nth-child(2){width:70px;}
+    #resultsTable th:nth-child(3), #resultsTable td:nth-child(3){width:80px;}
+    #resultsTable th:nth-child(4), #resultsTable td:nth-child(4){width:250px;}
+    #resultsTable th:nth-child(5), #resultsTable td:nth-child(5){width:105px;}
+    #resultsTable th:nth-child(6), #resultsTable td:nth-child(6){width:112px;}
+    #resultsTable th:nth-child(7), #resultsTable td:nth-child(7){width:112px;}
+    #resultsTable th:nth-child(8), #resultsTable td:nth-child(8){width:82px;}
+    #resultsTable th:nth-child(9), #resultsTable td:nth-child(9){width:92px;}
+    #resultsTable th:nth-child(10), #resultsTable td:nth-child(10){width:70px;}
+    th{
+      background:var(--sw-dark);
+      color:white;
+      position:sticky;
+      top:0;
+      z-index:1;
+      white-space:nowrap;
+    }
+    th[data-sort]{
+      cursor:pointer;
+      user-select:none;
+    }
+    th[data-sort]::after{
+      content:"↕";
+      opacity:.55;
+      font-size:11px;
+    }
+    th.sortedAsc::after{content:"↑"; opacity:1;}
+    th.sortedDesc::after{content:"↓"; opacity:1;}
+    tr:hover td{background:#f9fbff}
+    tr.best td{background:#fff8df}
+    td.price{
+      font-weight:800;
+      color:var(--sw-blue);
+      font-size:15px;
+    }
+    .tableWrap{
+      height:560px;
+      max-height:560px;
+      overflow:auto;
+      border-radius:14px;
+      margin-top:12px;
+      scrollbar-gutter:stable;
+    }
+    .badge{
+      display:inline-block;
+      padding:3px 8px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:800;
+      background:#e8eeff;
+      color:var(--sw-blue);
+      white-space:nowrap;
+    }
+    .badge.green{background:#e8f7ee;color:var(--green)}
+    .badge.red{background:#fdecef;color:var(--sw-red)}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:12px;color:var(--muted)}
+    .linkBox{
+      max-height:340px;
+      overflow:auto;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px;
+      background:#fbfcff;
+      margin-top:10px;
+    }
+    .returnItem{
+      border-bottom:1px solid var(--border);
+      padding:8px 0;
+    }
+    .returnItem:last-child{border-bottom:0}
+    .researchRoute{
+      border-bottom:1px solid var(--border);
+      padding:10px 0;
+    }
+    .researchRoute:last-child{border-bottom:0}
+    .researchRoute a{
+      color:var(--sw-blue);
+      font-weight:700;
+      text-decoration:none;
+    }
+    .researchGrid{
+      display:grid;
+      grid-template-columns: 90px 90px 90px 1fr;
+      gap:8px;
+      align-items:center;
+      padding:5px 0;
+      font-size:13px;
+    }
+    .pickerButton{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:9px 10px;
+      background:white;
+      color:var(--sw-dark);
+      text-align:left;
+      font-weight:800;
+      cursor:pointer;
+    }
+    .pickerPanel{
+      border:1px solid var(--border);
+      background:#fbfcff;
+      border-radius:14px;
+      padding:12px;
+      margin:8px 0 12px;
+    }
+    .optionGrid{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap:8px;
+      max-height:260px;
+      overflow:auto;
+      padding:3px;
+      scrollbar-gutter:stable;
+    }
+    .monthGrid{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap:8px;
+      padding:3px;
+    }
+    .choice{
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:8px 10px;
+      background:white;
+      color:var(--text);
+      cursor:pointer;
+      font-size:13px;
+      text-align:left;
+      font-weight:700;
+    }
+    .choice small{
+      display:block;
+      color:var(--muted);
+      font-weight:400;
+      margin-top:2px;
+    }
+    .choice.selected{
+      background:var(--sw-blue);
+      color:white;
+      border-color:var(--sw-blue);
+    }
+    .choice.selected small{color:#dce5ff;}
+    .rtTableWrap{
+      height:520px;
+      max-height:520px;
+    }
+    #roundTripTable{
+      table-layout:fixed;
+    }
+    #roundTripTable th, #roundTripTable td{
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    #roundTripTable th[data-rt-sort]{
+      cursor:pointer;
+      user-select:none;
+    }
+    #roundTripTable th[data-rt-sort]::after{
+      content:"↕";
+      opacity:.55;
+      font-size:11px;
+    }
+    #roundTripTable th.rtSortedAsc::after{content:"↑"; opacity:1;}
+    #roundTripTable th.rtSortedDesc::after{content:"↓"; opacity:1;}
+    #roundTripTable th:nth-child(1), #roundTripTable td:nth-child(1){width:78px;}
+    #roundTripTable th:nth-child(2), #roundTripTable td:nth-child(2){width:170px;}
+    #roundTripTable th:nth-child(3), #roundTripTable td:nth-child(3){width:112px;}
+    #roundTripTable th:nth-child(4), #roundTripTable td:nth-child(4){width:112px;}
+    #roundTripTable th:nth-child(5), #roundTripTable td:nth-child(5){width:60px;}
+    #roundTripTable th:nth-child(6), #roundTripTable td:nth-child(6){width:88px;}
+    #roundTripTable th:nth-child(7), #roundTripTable td:nth-child(7){width:78px;}
+    #roundTripTable th:nth-child(8), #roundTripTable td:nth-child(8){width:100px;}
+    #roundTripTable th:nth-child(9), #roundTripTable td:nth-child(9){width:100px;}
+    #roundTripTable th:nth-child(10), #roundTripTable td:nth-child(10){width:125px;}
+    .rtLink{
+      color:var(--sw-blue);
+      font-weight:800;
+      text-decoration:none;
+      margin-right:8px;
+    }
+    .rtLink:hover{text-decoration:underline;}
+    .tabNav{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin:14px 0;
+    }
+    .tabBtn{
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:10px 14px;
+      background:white;
+      color:var(--sw-blue);
+      font-weight:800;
+      cursor:pointer;
+    }
+    .tabBtn.active{
+      background:var(--sw-blue);
+      color:white;
+      border-color:var(--sw-blue);
+    }
+    .tabSection{display:none;}
+    .tabSection.active{display:block;}
+    .returnItem a{
+      color:var(--sw-blue);
+      font-weight:700;
+      text-decoration:none;
+    }
+    .returnItem a:hover{text-decoration:underline}
+    .miniBtn{
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:6px 10px;
+      background:#eef2ff;
+      color:var(--sw-blue);
+      font-size:12px;
+      font-weight:800;
+      cursor:pointer;
+      margin:4px 4px 0 0;
+    }
+    .miniBtn.yellow{background:var(--sw-yellow);color:var(--sw-dark);}
+    .miniBtn.dark{background:var(--sw-dark);color:white;}
+    .miniBtn.red{background:#fdecef;color:var(--sw-red);}
+    .pillGroup{
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      margin-top:6px;
+    }
+    .pill{
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--sw-dark);
+      padding:6px 9px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:12px;
+      font-weight:700;
+    }
+    .pill.active{
+      background:var(--sw-blue);
+      color:white;
+      border-color:var(--sw-blue);
+    }
+    .notice{
+      border-left:5px solid var(--sw-yellow);
+      background:#fff9e8;
+      padding:10px 12px;
+      border-radius:10px;
+      margin-top:10px;
+      font-size:13px;
+    }
+    .checkboxCell{width:38px;text-align:center}
+    .checkboxCell input{width:auto}
+    @media(max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .row,.row.three,.row.two,.statbar{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:600px){
+      .row,.row.three,.row.two,.statbar{grid-template-columns:1fr}
+      header h1{font-size:20px}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Southwest Fare Finder Dashboard</h1>
+  <p>Upload your Southwest fare CSV, find the cheapest outbound fares, then generate return Low Fare Calendar links.</p>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h2>1) Upload Fare Results</h2>
+      <div class="row two">
+        <div>
+          <label>Upload CSV from the scraper</label>
+          <input id="fileInput" type="file" accept=".csv,.txt" multiple/>
+        </div>
+        <div>
+          <label>Or paste CSV text</label>
+          <textarea id="pasteInput" placeholder="Paste CSV data here..."></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="loadPasteBtn">Load Pasted CSV</button>
+        <button class="ghost" id="demoBtn">Load Small Demo</button>
+        <button class="secondary" id="saveFareDataBtn">Save Fare Data</button>
+        <button class="ghost" id="restoreFareDataBtn">Restore Saved Data</button>
+        <button class="secondary" id="exportAllFareDataBtn">Export Backup CSV</button>
+        <button class="red" id="clearBtn">Clear Current Data</button>
+        <button class="red" id="clearSavedFareDataBtn">Clear Saved Data</button>
+      </div>
+      <div class="notice">
+        Expected columns: <b>departure</b>, <b>arrivalCode</b>, <b>month</b>, <b>date</b>, <b>weekday</b>, <b>fare</b> or <b>fareNumber</b>, and <b>url</b>. Similar CSVs should also work. Uploaded fare rows auto-save in this browser; use <b>Export Backup CSV</b> for a permanent copy.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2) Return Flight Builder</h2>
+      <div class="row two">
+        <div>
+          <label>Return days after outbound</label>
+          <input id="daysOut" placeholder="Example: 3,4,5,6,7 or 3-7"/>
+        </div>
+        <div>
+          <label>Return calendar link behavior</label>
+          <select id="returnMode">
+            <option value="monthstart" selected>Open return calendar month</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="yellow" id="generateReturnsBtn">Generate Return Links from Selected</button>
+        <button class="secondary" id="copyReturnsBtn">Copy Return Links</button>
+        <button class="ghost" id="exportReturnsBtn">Export Return Links CSV</button>
+      </div>
+      <div class="small" id="selectedCount">Selected outbound fares: 0</div>
+      <div class="linkBox" id="returnLinksBox">
+        <div class="muted">Select outbound fares below, enter days out, then generate return calendar links.</div>
+      </div>
+    </section>
+  </div>
+
+
+  <div class="tabNav">
+    <button type="button" class="tabBtn active" data-tab="fares">Fare Results</button>
+    <button type="button" class="tabBtn" data-tab="research">Research Link Builder</button>
+    <button type="button" class="tabBtn" data-tab="roundtrip">Round Trip Finder</button>
+  </div>
+
+  <div class="tabSection" id="tab-research">
+  <section class="card">
+    <h2>Research Link Builder</h2>
+    <div class="row">
+      <div>
+        <label>From airport</label>
+        <input id="builderFrom" value="MCI" placeholder="Example: MCI"/>
+      </div>
+      <div>
+        <label>To airports</label>
+        <button type="button" class="pickerButton" id="airportPickerBtn">Select airports</button>
+        <div class="small" id="airportSelectedSummary">No airports selected</div>
+      </div>
+      <div>
+        <label>Months to research</label>
+        <button type="button" class="pickerButton" id="monthPickerBtn">Select months</button>
+        <div class="small" id="monthSelectedSummary">No months selected</div>
+      </div>
+      <div>
+        <label>Include next month too?</label>
+        <select id="builderExtraReturnMonth">
+          <option value="no">No, selected months only</option>
+          <option value="yes">Yes, add next month too</option>
+        </select>
+      </div>
+    </div>
+    <div class="pickerPanel" id="airportPickerPanel" style="display:none;">
+      <div class="row two">
+        <div>
+          <label>Search airports</label>
+          <input id="airportSearch" placeholder="Search code, city, or state..."/>
+        </div>
+        <div>
+          <label>Quick actions</label>
+          <div class="actions" style="margin-top:0;">
+            <button type="button" class="ghost" id="selectVisibleAirportsBtn">Select Visible</button>
+            <button type="button" class="ghost" id="clearAirportsBtn">Clear Airports</button>
+          </div>
+        </div>
+      </div>
+      <div class="optionGrid" id="airportOptions"></div>
+    </div>
+    <div class="pickerPanel" id="monthPickerPanel" style="display:none;">
+      <div class="actions" style="margin-top:0; margin-bottom:10px;">
+        <button type="button" class="ghost" id="selectAllMonthsBtn">Select All Months</button>
+        <button type="button" class="ghost" id="clearMonthsBtn">Clear Months</button>
+      </div>
+      <div class="monthGrid" id="monthOptions"></div>
+    </div>
+    <div class="actions">
+      <button class="yellow" id="generateResearchLinksBtn">Generate Scraper Links</button>
+      <button class="secondary" id="copyResearchLinksBtn">Copy Fresh Links</button>
+      <button class="secondary" id="exportResearchLinksBtn">Export Fresh Links CSV</button>
+      <button class="ghost" id="clearResearchLinksBtn">Clear Builder</button>
+    </div>
+    <div class="notice">
+      This creates both directions for every destination/month. Example: MCI → ATL August and ATL → MCI August, then MCI → ATL September and ATL → MCI September. Each Open Calendar click gets a fresh URL and unique tab target. Copy Links and Export Links also generate brand-new cb values every time, so the scraper should never receive duplicate Southwest URLs.
+    </div>
+    <div class="linkBox" id="researchLinksBox">
+      <div class="muted">Choose one from airport, click multiple destinations, and click one or more months to generate links for the scraper.</div>
+    </div>
+  </section>
+
+
+  </div>
+
+  <div class="tabSection" id="tab-roundtrip">
+  <section class="card">
+    <h2>Round Trip Finder</h2>
+    <div class="row">
+      <div>
+        <label>Round trip from</label>
+        <input id="rtFrom" value="MCI" placeholder="Example: MCI"/>
+      </div>
+      <div>
+        <label>To airport / city search</label>
+        <input id="rtToSearch" placeholder="Example: ATL, Atlanta, Denver, TPA"/>
+      </div>
+      <div>
+        <label>Trip length days</label>
+        <input id="rtDays" placeholder="Example: 3,4,5,6,7 or 3-7"/>
+      </div>
+      <div>
+        <label>Max total round trip</label>
+        <input id="rtMaxTotal" type="number" placeholder="Example: 200"/>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Depart start date</label>
+        <input id="rtStartDate" type="date"/>
+      </div>
+      <div>
+        <label>Depart end date</label>
+        <input id="rtEndDate" type="date"/>
+      </div>
+      <div>
+        <label>Depart day filter</label>
+        <select id="rtDepartDay">
+          <option value="">Any depart day</option>
+          <option value="weekend">Weekend: Fri/Sat/Sun</option>
+          <option value="midweek">Midweek: Tue/Wed</option>
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+          <option value="Sunday">Sunday</option>
+        </select>
+      </div>
+      <div>
+        <label>Return day filter</label>
+        <select id="rtReturnDay">
+          <option value="">Any return day</option>
+          <option value="weekend">Weekend: Fri/Sat/Sun</option>
+          <option value="midweek">Midweek: Tue/Wed</option>
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+          <option value="Sunday">Sunday</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Max outbound fare</label>
+        <input id="rtMaxOutbound" type="number" placeholder="Optional"/>
+      </div>
+      <div>
+        <label>Max return fare</label>
+        <input id="rtMaxReturn" type="number" placeholder="Optional"/>
+      </div>
+      <div>
+        <label>Nonstop filter</label>
+        <select id="rtNonstop">
+          <option value="">All routes</option>
+          <option value="yes">Nonstop only</option>
+          <option value="no">Connecting only</option>
+        </select>
+      </div>
+      <div>
+        <label>Show top trips</label>
+        <input id="rtLimit" type="number" value="200"/>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="yellow" id="findRoundTripsBtn">Find Round Trips</button>
+      <button class="ghost" id="clearRoundTripFiltersBtn">Clear Round Trip Filters</button>
+      <button class="secondary" id="exportRoundTripsBtn">Export Round Trips CSV</button>
+    </div>
+    <div class="notice">
+      Upload your outbound and return scrape CSVs in <b>Upload Fare Results</b> above first. This section matches fares where the return route is the reverse of the outbound route and the return date equals the departure date plus your trip length.
+    </div>
+    <div class="tableWrap rtTableWrap">
+      <table id="roundTripTable">
+        <thead>
+          <tr>
+            <th data-rt-sort="total">Total</th>
+            <th data-rt-sort="destination">Destination</th>
+            <th data-rt-sort="departDate">Depart Date</th>
+            <th data-rt-sort="returnDate">Return Date</th>
+            <th data-rt-sort="tripDays">Days</th>
+            <th data-rt-sort="outboundFare">Outbound</th>
+            <th data-rt-sort="returnFare">Return</th>
+            <th data-rt-sort="departWeekday">Depart Day</th>
+            <th data-rt-sort="returnWeekday">Return Day</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody id="roundTripBody">
+          <tr><td colspan="10" class="muted">Upload fare CSVs, then click Find Round Trips.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="tabSection active" id="tab-fares">
+  <div class="statbar">
+    <div class="stat"><div class="num" id="statRows">0</div><div class="label">fare rows loaded</div></div>
+    <div class="stat"><div class="num" id="statShown">0</div><div class="label">rows shown</div></div>
+    <div class="stat"><div class="num" id="statAirports">0</div><div class="label">arrival airports</div></div>
+    <div class="stat"><div class="num" id="statLow">$0</div><div class="label">lowest fare shown</div></div>
+    <div class="stat"><div class="num" id="statAvg">$0</div><div class="label">average fare shown</div></div>
+  </div>
+
+  <section class="card">
+    <h2>3) Filter / Search Best Fares</h2>
+    <div class="row">
+      <div>
+        <label>Search airport, city, state, or route</label>
+        <input id="searchText" placeholder="ABQ, Albuquerque, Tampa, MCI ABQ..."/>
+      </div>
+      <div>
+        <label>Max price</label>
+        <input id="maxPrice" type="number" placeholder="Example: 99"/>
+      </div>
+      <div>
+        <label>Start date</label>
+        <input id="startDate" type="date"/>
+      </div>
+      <div>
+        <label>End date</label>
+        <input id="endDate" type="date"/>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Weekday filter</label>
+        <select id="weekdayFilter">
+          <option value="">Any day</option>
+          <option value="weekend">Weekend only: Fri/Sat/Sun</option>
+          <option value="midweek">Midweek only: Tue/Wed</option>
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+          <option value="Sunday">Sunday</option>
+        </select>
+      </div>
+      <div>
+        <label>Nonstop filter</label>
+        <select id="nonstopFilter">
+          <option value="">All routes</option>
+          <option value="yes">Nonstop only</option>
+          <option value="no">Connecting only</option>
+        </select>
+      </div>
+      <div>
+        <label>Sort by</label>
+        <select id="sortBy">
+          <option value="fareAsc">Cheapest first</option>
+          <option value="dateAsc">Date oldest first</option>
+          <option value="dateDesc">Date newest first</option>
+          <option value="airportAsc">Arrival A-Z</option>
+          <option value="weekdayAsc">Weekday</option>
+        </select>
+      </div>
+      <div>
+        <label>Show top rows</label>
+        <input id="limitRows" type="number" value="300"/>
+      </div>
+    </div>
+
+    <div class="pillGroup" id="quickPills">
+      <button class="pill" data-price="59">Under $59</button>
+      <button class="pill" data-price="99">Under $99</button>
+      <button class="pill" data-price="149">Under $149</button>
+      <button class="pill" data-weekday="weekend">Weekend</button>
+      <button class="pill" data-weekday="midweek">Tue/Wed</button>
+      <button class="pill" data-nonstop="yes">Nonstop</button>
+    </div>
+
+    <div class="actions">
+      <button id="applyBtn">Apply Filters</button>
+      <button class="ghost" id="selectShownBtn">Select Shown</button>
+      <button class="ghost" id="clearSelectionsBtn">Clear Selections</button>
+      <button class="ghost" id="clearFiltersBtn">Clear Filters</button>
+      <button class="secondary" id="exportShownBtn">Export Shown CSV</button>
+      <button class="secondary" id="exportSelectedBtn">Export Selected Outbound CSV</button>
+    </div>
+
+    <div class="tableWrap">
+      <table id="resultsTable">
+        <thead>
+          <tr>
+            <th class="checkboxCell">Pick</th>
+            <th data-sort="departure">Depart</th>
+            <th data-sort="arrivalCode">Arrival</th>
+            <th data-sort="city">City</th>
+            <th data-sort="nonstop">Nonstop?</th>
+            <th data-sort="date">Date</th>
+            <th data-sort="weekday">Weekday</th>
+            <th data-sort="fareNumber">Fare</th>
+            <th data-sort="month">Month</th>
+            <th>Open</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+          <tr><td colspan="10" class="muted">Upload a CSV to begin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  </div><!-- end tab-fares -->
+</div>
+
+<script>
+const AIRPORTS = {
+  ALB:"Albany, NY", ABQ:"Albuquerque, NM", AMA:"Amarillo, TX", ANC:"Anchorage, AK",
+  AUA:"Aruba, Aruba", ATL:"Atlanta, GA", AUS:"Austin, TX", BWI:"Baltimore/Washington, MD",
+  BZE:"Belize City, Belize", BHM:"Birmingham, AL", BOI:"Boise, ID", BOS:"Boston (Logan), MA",
+  BZN:"Bozeman/Yellowstone, MT", BUF:"Buffalo/Niagara, NY", BUR:"Burbank, CA", CUN:"Cancun, Mexico",
+  CHS:"Charleston, SC", CLT:"Charlotte, NC", MDW:"Chicago (Midway), IL", CVG:"Cincinnati, OH",
+  CLE:"Cleveland, OH", COS:"Colorado Springs, CO", CMH:"Columbus, OH", CRP:"Corpus Christi, TX",
+  DAL:"Dallas (Love Field), TX", DEN:"Denver, CO", DSM:"Des Moines, IA", VPS:"Destin/Fort Walton Beach, FL",
+  DTW:"Detroit, MI", ELP:"El Paso, TX", EUG:"Eugene, OR", FLL:"Fort Lauderdale, FL",
+  RSW:"Fort Myers, FL", FAT:"Fresno, CA", GCM:"Grand Cayman, Cayman Islands", GRR:"Grand Rapids, MI",
+  GSP:"Greenville/Spartanburg, SC", HRL:"Harlingen, TX", BDL:"Hartford, CT", HAV:"Havana, Cuba",
+  ITO:"Hilo (Hawaii Island), HI", HNL:"Honolulu (Oahu), HI", HOU:"Houston (Hobby), TX", IND:"Indianapolis, IN",
+  JAN:"Jackson, MS", JAX:"Jacksonville, FL", OGG:"Kahului (Maui), HI", TYS:"Knoxville, TN",
+  KOA:"Kona (Hawaii Island), HI", LAS:"Las Vegas, NV", LIR:"Liberia (Guanacaste), Costa Rica",
+  LIH:"Lihue (Kauai), HI", LIT:"Little Rock, AR", LGB:"Long Beach, CA", ISP:"Long Island/Islip, NY",
+  LAX:"Los Angeles, CA", SJD:"Los Cabos, Mexico", SDF:"Louisville, KY", LBB:"Lubbock, TX",
+  MHT:"Manchester, NH", MEM:"Memphis, TN", MIA:"Miami, FL", MAF:"Midland/Odessa, TX",
+  MKE:"Milwaukee, WI", MSP:"Minneapolis/St. Paul, MN", MBJ:"Montego Bay, Jamaica", MTJ:"Montrose/Telluride/Crested Butte, CO",
+  MYR:"Myrtle Beach, SC", BNA:"Nashville, TN", NAS:"Nassau, Bahamas", MSY:"New Orleans, LA",
+  LGA:"New York (LaGuardia), NY", ORF:"Norfolk, VA", OAK:"Oakland, CA", OKC:"Oklahoma City, OK",
+  OMA:"Omaha, NE", ONT:"Ontario/LA, CA", SNA:"Orange County/Santa Ana, CA", MCO:"Orlando, FL",
+  PSP:"Palm Springs, CA", ECP:"Panama City Beach, FL", PNS:"Pensacola, FL", PHL:"Philadelphia, PA",
+  PHX:"Phoenix, AZ", PIT:"Pittsburgh, PA", PWM:"Portland, ME", PDX:"Portland, OR",
+  PVD:"Providence, RI", PLS:"Providenciales, Turks and Caicos Islands", PVR:"Puerto Vallarta, Mexico",
+  PUJ:"Punta Cana, Dominican Republic", RDU:"Raleigh/Durham, NC", RNO:"Reno/Tahoe, NV", RIC:"Richmond, VA",
+  ROC:"Rochester, NY", SMF:"Sacramento, CA", SLC:"Salt Lake City, UT", SAT:"San Antonio, TX",
+  SAN:"San Diego, CA", SFO:"San Francisco, CA", SJC:"San Jose, CA", SJO:"San Jose, Costa Rica",
+  SJU:"San Juan, PR", SBA:"Santa Barbara, CA", STS:"Santa Rosa, CA", SRQ:"Sarasota/Bradenton, FL",
+  SAV:"Savannah/Hilton Head, GA", SEA:"Seattle/Tacoma, WA", GEG:"Spokane, WA", STL:"St. Louis, MO",
+  SXM:"St. Maarten, St. Maarten", STT:"St. Thomas, VI", HDN:"Steamboat Springs (Hayden), CO",
+  TPA:"Tampa, FL", TUS:"Tucson, AZ", TUL:"Tulsa, OK", DCA:"Washington (Reagan National), DC",
+  PBI:"West Palm Beach, FL", ICT:"Wichita, KS"
+};
+
+const NONSTOP = new Set([
+  "ABQ","ATL","AUS","BWI","BOS","CUN","CHS","MDW","CMH","DAL","DEN","VPS","FLL","RSW",
+  "HOU","IND","LAS","LAX","SJD","MIA","MKE","MYR","BNA","MSY","LGA","ORF","MCO","ECP",
+  "PNS","PHX","PDX","PUJ","RDU","SMF","SAT","SAN","SFO","SRQ","SAV","SEA","STL","TPA","DCA"
+]);
+
+let allRows = [];
+let shownRows = [];
+let columnSort = { key: null, direction: "asc" };
+let selectedKeys = new Set();
+let generatedReturns = [];
+
+const FARE_STORAGE_KEY = 'southwestFareFinder.savedFareRows.v1';
+
+function saveFareData(silent=false){
+  try{
+    localStorage.setItem(FARE_STORAGE_KEY, JSON.stringify(allRows));
+    if(!silent) alert(`Saved ${allRows.length.toLocaleString()} fare rows in this browser.`);
+    return true;
+  }catch(e){
+    if(!silent) alert('Could not save fare data. Browser storage may be full. Export a backup CSV instead.');
+    return false;
+  }
+}
+
+function restoreFareData(silent=false){
+  try{
+    const raw = localStorage.getItem(FARE_STORAGE_KEY);
+    if(!raw){
+      if(!silent) alert('No saved fare data found in this browser.');
+      return false;
+    }
+    const saved = JSON.parse(raw);
+    if(!Array.isArray(saved)){
+      if(!silent) alert('Saved fare data could not be read.');
+      return false;
+    }
+    allRows = saved;
+    shownRows = [];
+    selectedKeys.clear();
+    generatedReturns = [];
+    if($('returnLinksBox')){
+      $('returnLinksBox').innerHTML = '<div class="muted">Select outbound fares below, enter days out, then generate return calendar links.</div>';
+    }
+    applyFilters();
+    if(!silent) alert(`Restored ${allRows.length.toLocaleString()} saved fare rows.`);
+    return true;
+  }catch(e){
+    if(!silent) alert('Could not restore saved fare data.');
+    return false;
+  }
+}
+
+function clearSavedFareData(){
+  if(confirm('Clear saved fare data from this browser? This does not delete CSV files from your computer.')){
+    localStorage.removeItem(FARE_STORAGE_KEY);
+    alert('Saved fare data cleared from this browser.');
+  }
+}
+
+function autoSaveFareData(){
+  if(allRows.length){
+    saveFareData(true);
+  }
+}
+
+const $ = id => document.getElementById(id);
+
+function debounce(fn, delay=450){
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+function parseCSV(text){
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i], n = text[i+1];
+    if(c === '"' && inQuotes && n === '"'){ cell += '"'; i++; continue; }
+    if(c === '"'){ inQuotes = !inQuotes; continue; }
+    if(c === ',' && !inQuotes){ row.push(cell); cell=''; continue; }
+    if((c === '\n' || c === '\r') && !inQuotes){
+      if(c === '\r' && n === '\n') i++;
+      row.push(cell); cell='';
+      if(row.some(v => String(v).trim() !== '')) rows.push(row);
+      row=[];
+      continue;
+    }
+    cell += c;
+  }
+  if(cell.length || row.length){ row.push(cell); if(row.some(v => String(v).trim() !== '')) rows.push(row); }
+  if(!rows.length) return [];
+  const headers = rows[0].map(h => String(h).trim());
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (r[i] ?? '').trim());
+    return obj;
+  });
+}
+
+function normalizeRow(r, i){
+  const get = (...names) => {
+    for(const n of names){
+      if(r[n] !== undefined && r[n] !== '') return r[n];
+      const found = Object.keys(r).find(k => k.toLowerCase().trim() === n.toLowerCase());
+      if(found && r[found] !== '') return r[found];
+    }
+    return '';
+  };
+
+  let departure = get('departure','Depart','Origin','originationAirportCode') || codeFromUrl(get('url'), 'originationAirportCode') || 'MCI';
+  let arrivalCode = get('arrivalCode','Arrival Code','airportCode','destinationAirportCode','Arrival') || codeFromUrl(get('url'), 'destinationAirportCode');
+  arrivalCode = String(arrivalCode).toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+
+  let fareNumber = get('fareNumber','Price','price','fareAmount');
+  if(!fareNumber){
+    const fareRaw = get('fare');
+    const m = String(fareRaw).match(/[\d,.]+/);
+    fareNumber = m ? m[0].replace(/,/g,'') : '';
+  }
+  fareNumber = Number(fareNumber);
+
+  let date = get('date','Date');
+  if(date && /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(date)){
+    const d = new Date(date);
+    date = toISODate(d);
+  }
+
+  let month = get('month','Month') || (date ? date.slice(0,7) : '');
+  let weekday = get('weekday','Weekday','dayOfWeek') || (date ? weekdayName(date) : '');
+  let url = get('url','URL','Link','link');
+  const key = `${departure}|${arrivalCode}|${date}|${fareNumber}|${i}`;
+
+  return {
+    key, departure: departure.toUpperCase(), arrivalCode, city: AIRPORTS[arrivalCode] || '',
+    month, date, weekday, fare: isFinite(fareNumber) ? `$${fareNumber}` : get('fare'),
+    fareNumber: isFinite(fareNumber) ? fareNumber : null,
+    selected: get('selected','Selected'), url,
+    capturedAt: get('capturedAt','Captured At','captured_at'),
+    nonstop: NONSTOP.has(arrivalCode) ? 'Yes' : 'No'
+  };
+}
+
+function codeFromUrl(url, param){
+  try{
+    if(!url) return '';
+    const u = new URL(url);
+    return u.searchParams.get(param) || '';
+  }catch(e){ return ''; }
+}
+
+function weekdayName(iso){
+  const parts = iso.split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1, parts[2]);
+  return d.toLocaleDateString('en-US',{weekday:'long'});
+}
+function toISODate(d){
+  if(!(d instanceof Date) || isNaN(d)) return '';
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function addDays(iso, days){
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  dt.setDate(dt.getDate() + days);
+  return toISODate(dt);
+}
+function formatLongDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', year:'numeric' });
+}
+function firstOfMonth(iso){ return iso ? iso.slice(0,7) + '-01' : ''; }
+
+function southwestLegacyCalendarLink(origin, dest, departureDate){
+  return `https://www.southwest.com/air/low-fare-calendar/select-dates?adultPassengersCount=1&adultsCount=1&destinationAirportCode=${encodeURIComponent(dest)}&currencyCode=USD&departureDate=${encodeURIComponent(departureDate)}&fareType=USD&int=HOME-BOOKING-WIDGET-LFC-AIR&lapInfantPassengersCount=0&originationAirportCode=${encodeURIComponent(origin)}&passengerType=ADULT&promoCode=&returnAirportCode=&returnDate=&selectedFlight1=&selectedFlight2=&tripType=oneway`;
+}
+
+function southwestLink(origin, dest, departureDate){
+  const params = new URLSearchParams({
+    originationAirportCode: origin,
+    destinationAirportCode: dest,
+    departureDate: departureDate,
+    tripType: 'oneway',
+    adultPassengersCount: '1',
+    adultsCount: '1',
+    passengerType: 'ADULT',
+    fareType: 'USD',
+    currencyCode: 'USD'
+  });
+  return `https://www.southwest.com/air/low-fare-calendar/select-dates?${params.toString()}`;
+}
+
+function southwestBackupSearchLink(origin, dest, departureDate){
+  const params = new URLSearchParams({
+    originationAirportCode: origin,
+    destinationAirportCode: dest,
+    departureDate: departureDate,
+    tripType: 'oneway',
+    adultPassengersCount: '1',
+    adultsCount: '1',
+    passengerType: 'ADULT',
+    fareType: 'USD',
+    currencyCode: 'USD'
+  });
+  return `https://www.southwest.com/air/booking/select.html?${params.toString()}`;
+}
+
+
+let generatedResearchLinks = [];
+
+function monthNameToNumber(value){
+  const v = String(value || '').trim().toLowerCase();
+  const map = {
+    jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,
+    jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,september:9,sept:9,
+    oct:10,october:10,nov:11,november:11,dec:12,december:12
+  };
+  return map[v] || null;
+}
+
+function parseBuilderMonths(input){
+  const currentYear = 2026;
+  const parts = String(input || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+  const months = [];
+  parts.forEach(part => {
+    let y, m;
+    const ym = part.match(/^(\d{4})-(\d{1,2})$/);
+    const slash = part.match(/^(\d{1,2})\/(\d{4})$/);
+    if(ym){
+      y = Number(ym[1]); m = Number(ym[2]);
+    } else if(slash){
+      m = Number(slash[1]); y = Number(slash[2]);
+    } else {
+      const n = monthNameToNumber(part);
+      if(n){ y = currentYear; m = n; }
+    }
+    if(y && m >= 1 && m <= 12){
+      months.push(`${y}-${String(m).padStart(2,'0')}-01`);
+    }
+  });
+  return Array.from(new Set(months)).sort();
+}
+
+function addOneMonth(isoMonthStart){
+  const [y,m] = isoMonthStart.split('-').map(Number);
+  const dt = new Date(y, m-1, 1);
+  dt.setMonth(dt.getMonth() + 1);
+  return toISODate(dt).slice(0,7) + '-01';
+}
+
+function normalizeAirportList(input){
+  return String(input || '')
+    .split(/[,;\n\s]+/)
+    .map(s => s.trim().toUpperCase().replace(/[^A-Z]/g,''))
+    .filter(s => s.length === 3);
+}
+
+const selectedAirports = new Set();
+const selectedMonths = new Set();
+
+const BUILDER_MONTHS = [
+  { value:'2026-01', label:'Jan 2026' },
+  { value:'2026-02', label:'Feb 2026' },
+  { value:'2026-03', label:'Mar 2026' },
+  { value:'2026-04', label:'Apr 2026' },
+  { value:'2026-05', label:'May 2026' },
+  { value:'2026-06', label:'Jun 2026' },
+  { value:'2026-07', label:'Jul 2026' },
+  { value:'2026-08', label:'Aug 2026' },
+  { value:'2026-09', label:'Sep 2026' },
+  { value:'2026-10', label:'Oct 2026' },
+  { value:'2026-11', label:'Nov 2026' },
+  { value:'2026-12', label:'Dec 2026' }
+];
+
+function airportDisplay(code){
+  return `${code} — ${AIRPORTS[code] || ''}`;
+}
+
+function renderAirportOptions(){
+  const q = ($('airportSearch')?.value || '').trim().toLowerCase();
+  const codes = Object.keys(AIRPORTS).sort((a,b) => airportDisplay(a).localeCompare(airportDisplay(b)));
+  const filtered = codes.filter(code => {
+    const text = `${code} ${AIRPORTS[code]}`.toLowerCase();
+    return !q || text.includes(q);
+  });
+
+  $('airportOptions').innerHTML = filtered.map(code => {
+    const selected = selectedAirports.has(code) ? 'selected' : '';
+    const city = AIRPORTS[code] || '';
+    return `<button type="button" class="choice ${selected}" data-airport="${escapeAttr(code)}">
+      ${escapeHtml(code)}<small>${escapeHtml(city)}</small>
+    </button>`;
+  }).join('') || '<div class="muted">No airports match your search.</div>';
+
+  $('airportOptions').querySelectorAll('[data-airport]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.airport;
+      if(selectedAirports.has(code)) selectedAirports.delete(code);
+      else selectedAirports.add(code);
+      renderAirportOptions();
+      updatePickerSummaries();
+    });
+  });
+}
+
+function renderMonthOptions(){
+  $('monthOptions').innerHTML = BUILDER_MONTHS.map(m => {
+    const selected = selectedMonths.has(m.value) ? 'selected' : '';
+    return `<button type="button" class="choice ${selected}" data-month="${escapeAttr(m.value)}">${escapeHtml(m.label)}</button>`;
+  }).join('');
+
+  $('monthOptions').querySelectorAll('[data-month]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const month = btn.dataset.month;
+      if(selectedMonths.has(month)) selectedMonths.delete(month);
+      else selectedMonths.add(month);
+      renderMonthOptions();
+      updatePickerSummaries();
+    });
+  });
+}
+
+function updatePickerSummaries(){
+  const airportList = Array.from(selectedAirports).sort();
+  const monthList = Array.from(selectedMonths).sort();
+  $('airportSelectedSummary').textContent = airportList.length
+    ? `${airportList.length} selected: ${airportList.join(', ')}`
+    : 'No airports selected';
+  $('monthSelectedSummary').textContent = monthList.length
+    ? `${monthList.length} selected: ${monthList.join(', ')}`
+    : 'No months selected';
+  $('airportPickerBtn').textContent = airportList.length ? `Selected ${airportList.length} airport${airportList.length === 1 ? '' : 's'}` : 'Select airports';
+  $('monthPickerBtn').textContent = monthList.length ? `Selected ${monthList.length} month${monthList.length === 1 ? '' : 's'}` : 'Select months';
+}
+
+function generateResearchLinks(){
+  const from = String($('builderFrom').value || '').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  const tos = Array.from(selectedAirports).sort();
+  let months = Array.from(selectedMonths).sort().map(m => `${m}-01`);
+
+  if(!from || from.length !== 3){ alert('Enter a valid 3-letter from airport, like MCI.'); return; }
+  if(!tos.length){ alert('Select at least one destination airport.'); return; }
+  if(!months.length){ alert('Select at least one month.'); return; }
+
+  if($('builderExtraReturnMonth').value === 'yes'){
+    months = Array.from(new Set([...months, ...months.map(addOneMonth)])).sort();
+  }
+
+  const rows = [];
+  tos.forEach(dest => {
+    months.forEach(monthStart => {
+      rows.push({
+        direction: 'Outbound',
+        departure: from,
+        arrival: dest,
+        route: `${from}-${dest}`,
+        city: AIRPORTS[dest] || '',
+        month: monthStart.slice(0,7),
+        calendarDate: monthStart,
+        link: southwestLegacyCalendarLink(from, dest, monthStart)
+      });
+      rows.push({
+        direction: 'Return',
+        departure: dest,
+        arrival: from,
+        route: `${dest}-${from}`,
+        city: AIRPORTS[dest] || '',
+        month: monthStart.slice(0,7),
+        calendarDate: monthStart,
+        link: southwestLegacyCalendarLink(dest, from, monthStart)
+      });
+    });
+  });
+
+  const seen = new Set();
+  generatedResearchLinks = rows.filter(r => {
+    const key = `${r.departure}|${r.arrival}|${r.calendarDate}`;
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  renderResearchLinks();
+}
+
+function renderResearchLinks(){
+  const box = $('researchLinksBox');
+  if(!generatedResearchLinks.length){
+    box.innerHTML = '<div class="muted">No research links generated yet.</div>';
+    return;
+  }
+
+  const grouped = new Map();
+  generatedResearchLinks.forEach(r => {
+    const key = `${r.departure} → ${r.arrival}`;
+    if(!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(r);
+  });
+
+  box.innerHTML = `<div class="notice"><b>${generatedResearchLinks.length}</b> scraper links generated across <b>${grouped.size}</b> route direction(s). Copy/Export creates fresh unique links with a new cb value every time. Open Calendar clicks also create a fresh URL before opening.</div>` +
+    Array.from(grouped.entries()).map(([route, rows]) => {
+      const routeRows = rows.sort((a,b) => a.calendarDate.localeCompare(b.calendarDate)).map(r => `
+        <div class="researchGrid">
+          <div><span class="badge ${r.direction === 'Outbound' ? 'green' : ''}">${escapeHtml(r.direction)}</span></div>
+          <div>${escapeHtml(r.month)}</div>
+          <div>${escapeHtml(r.departure)} → ${escapeHtml(r.arrival)}</div>
+          <div><a href="${escapeAttr(makeNeverSameUrl(r.link))}" data-base-url="${escapeAttr(r.link)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Open fresh calendar</a></div>
+        </div>
+      `).join('');
+      return `<div class="researchRoute"><b>${escapeHtml(route)}</b>${routeRows}</div>`;
+    }).join('');
+}
+
+function getFreshResearchLinks(){
+  return generatedResearchLinks.map(r => ({
+    ...r,
+    link: makeNeverSameUrl(r.link)
+  }));
+}
+
+function copyResearchLinks(){
+  if(!generatedResearchLinks.length){ alert('Generate links first.'); return; }
+  const freshLinks = getFreshResearchLinks();
+  const text = freshLinks.map(r => r.link).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    alert(`Copied ${freshLinks.length} fresh unique links.`);
+  }).catch(() => {
+    prompt('Copy these links:', text);
+  });
+}
+
+function exportResearchLinks(){
+  if(!generatedResearchLinks.length){ alert('Generate links first.'); return; }
+  downloadCSV('southwest-research-scraper-links-fresh.csv', getFreshResearchLinks());
+}
+
+function clearResearchBuilder(){
+  $('builderFrom').value = 'MCI';
+  selectedAirports.clear();
+  selectedMonths.clear();
+  $('builderExtraReturnMonth').value = 'no';
+  generatedResearchLinks = [];
+  renderAirportOptions();
+  renderMonthOptions();
+  updatePickerSummaries();
+  renderResearchLinks();
+}
+
+
+function loadData(text, append=false){
+  const parsed = parseCSV(text);
+  const incoming = parsed.map(normalizeRow).filter(r => r.arrivalCode && r.date && r.fareNumber !== null);
+  if(append){
+    const existing = new Set(allRows.map(r => `${r.departure}|${r.arrivalCode}|${r.date}|${r.fareNumber}`));
+    incoming.forEach(r => {
+      const dedupeKey = `${r.departure}|${r.arrivalCode}|${r.date}|${r.fareNumber}`;
+      if(!existing.has(dedupeKey)){
+        allRows.push(r);
+        existing.add(dedupeKey);
+      }
+    });
+  } else {
+    allRows = incoming;
+    selectedKeys.clear();
+    generatedReturns = [];
+    $('returnLinksBox').innerHTML = '<div class="muted">Select outbound fares below, enter days out, then generate return calendar links.</div>';
+  }
+  applyFilters();
+  autoSaveFareData();
+}
+
+function applyFilters(){
+  const q = $('searchText').value.trim().toLowerCase();
+  const max = Number($('maxPrice').value);
+  const start = $('startDate').value;
+  const end = $('endDate').value;
+  const weekdayFilter = $('weekdayFilter').value;
+  const nonstopFilter = $('nonstopFilter').value;
+  const sortBy = $('sortBy').value;
+  const limit = Math.max(1, Number($('limitRows').value) || 300);
+
+  let rows = allRows.filter(r => {
+    if(q){
+      const hay = `${r.departure} ${r.arrivalCode} ${r.city} ${r.weekday} ${r.month}`.toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    if(isFinite(max) && max > 0 && r.fareNumber > max) return false;
+    if(start && r.date < start) return false;
+    if(end && r.date > end) return false;
+    if(weekdayFilter === 'weekend' && !['Friday','Saturday','Sunday'].includes(r.weekday)) return false;
+    if(weekdayFilter === 'midweek' && !['Tuesday','Wednesday'].includes(r.weekday)) return false;
+    if(weekdayFilter && !['weekend','midweek'].includes(weekdayFilter) && r.weekday !== weekdayFilter) return false;
+    if(nonstopFilter === 'yes' && r.nonstop !== 'Yes') return false;
+    if(nonstopFilter === 'no' && r.nonstop !== 'No') return false;
+    return true;
+  });
+
+  rows.sort((a,b) => {
+    if(columnSort.key){
+      const key = columnSort.key;
+      let av = a[key], bv = b[key];
+      if(key === 'fareNumber'){
+        av = Number(av ?? 999999);
+        bv = Number(bv ?? 999999);
+        return columnSort.direction === 'asc' ? av - bv : bv - av;
+      }
+      av = String(av ?? '').toLowerCase();
+      bv = String(bv ?? '').toLowerCase();
+      const result = av.localeCompare(bv);
+      return columnSort.direction === 'asc' ? result : -result;
+    }
+    if(sortBy === 'fareAsc') return a.fareNumber - b.fareNumber || a.date.localeCompare(b.date);
+    if(sortBy === 'dateAsc') return a.date.localeCompare(b.date) || a.fareNumber - b.fareNumber;
+    if(sortBy === 'dateDesc') return b.date.localeCompare(a.date) || a.fareNumber - b.fareNumber;
+    if(sortBy === 'airportAsc') return a.arrivalCode.localeCompare(b.arrivalCode) || a.fareNumber - b.fareNumber;
+    if(sortBy === 'weekdayAsc') return a.weekday.localeCompare(b.weekday) || a.fareNumber - b.fareNumber;
+    return 0;
+  });
+
+  shownRows = rows.slice(0, limit);
+  renderTable();
+  updateStats(rows);
+  updateSelectedCount();
+}
+
+function renderTable(){
+  const body = $('resultsBody');
+  if(!allRows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted">Upload a CSV to begin.</td></tr>';
+    return;
+  }
+  if(!shownRows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted" style="height:90px;">No rows match your filters.</td></tr>';
+    return;
+  }
+  const lowest = Math.min(...shownRows.map(r => r.fareNumber));
+  body.innerHTML = shownRows.map(r => {
+    const checked = selectedKeys.has(r.key) ? 'checked' : '';
+    const bestClass = r.fareNumber === lowest ? ' class="best"' : '';
+    const city = escapeHtml(r.city || '');
+    const openLink = r.url ? `<a href="${escapeAttr(r.url)}" target="_blank">Open</a>` : '';
+    const nonstopBadge = r.nonstop === 'Yes' ? '<span class="badge green">Nonstop</span>' : '<span class="badge red">Connect</span>';
+    return `<tr${bestClass}>
+      <td class="checkboxCell"><input type="checkbox" data-key="${escapeAttr(r.key)}" ${checked}></td>
+      <td>${escapeHtml(r.departure)}</td>
+      <td><b>${escapeHtml(r.arrivalCode)}</b></td>
+      <td>${city}</td>
+      <td>${nonstopBadge}</td>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.weekday)}</td>
+      <td class="price">$${r.fareNumber}</td>
+      <td>${escapeHtml(r.month)}</td>
+      <td>${openLink}</td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const key = e.target.dataset.key;
+      if(e.target.checked) selectedKeys.add(key); else selectedKeys.delete(key);
+      updateSelectedCount();
+    });
+  });
+  updateSortHeaders();
+}
+
+function updateStats(filteredAll){
+  $('statRows').textContent = allRows.length.toLocaleString();
+  $('statShown').textContent = shownRows.length.toLocaleString();
+  $('statAirports').textContent = new Set(allRows.map(r => r.arrivalCode)).size.toLocaleString();
+  if(filteredAll.length){
+    const prices = filteredAll.map(r => r.fareNumber).filter(n => isFinite(n));
+    $('statLow').textContent = '$' + Math.min(...prices).toLocaleString();
+    $('statAvg').textContent = '$' + Math.round(prices.reduce((a,b)=>a+b,0)/prices.length).toLocaleString();
+  } else {
+    $('statLow').textContent = '$0';
+    $('statAvg').textContent = '$0';
+  }
+}
+
+function parseDaysOut(input){
+  const out = new Set();
+  const raw = String(input || '').trim() || '3,4,5,6,7';
+  raw.split(',').map(s => s.trim()).filter(Boolean).forEach(part => {
+    const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m){
+      const a=Number(m[1]), b=Number(m[2]);
+      for(let i=Math.min(a,b); i<=Math.max(a,b); i++) out.add(i);
+    } else {
+      const n = Number(part);
+      if(isFinite(n) && n >= 0) out.add(n);
+    }
+  });
+  return Array.from(out).sort((a,b)=>a-b);
+}
+
+function getSelectedRows(){
+  return allRows.filter(r => selectedKeys.has(r.key));
+}
+
+function generateReturnLinks(){
+  const selected = getSelectedRows();
+  const days = parseDaysOut($('daysOut').value);
+  const mode = $('returnMode').value;
+  if(!selected.length){
+    alert('Select at least one outbound fare first.');
+    return;
+  }
+  if(!days.length){
+    alert('Enter at least one days-out value, like 3,4,5 or 3-7.');
+    return;
+  }
+  generatedReturns = [];
+  selected.forEach(r => {
+    days.forEach(dayCount => {
+      const exactReturnDate = addDays(r.date, dayCount);
+      const calendarDate = firstOfMonth(exactReturnDate);
+      const link = southwestLink(r.arrivalCode, r.departure, calendarDate);
+      const legacyLink = southwestLegacyCalendarLink(r.arrivalCode, r.departure, calendarDate);
+      const backupLink = southwestBackupSearchLink(r.arrivalCode, r.departure, calendarDate);
+      generatedReturns.push({
+        outboundDeparture: r.departure,
+        outboundArrival: r.arrivalCode,
+        outboundCity: r.city,
+        outboundDate: r.date,
+        outboundWeekday: r.weekday,
+        outboundFare: r.fareNumber,
+        daysOut: dayCount,
+        returnDeparture: r.arrivalCode,
+        returnArrival: r.departure,
+        returnTargetDate: exactReturnDate,
+        returnWeekday: weekdayName(exactReturnDate),
+        returnCalendarDate: calendarDate,
+        returnLink: link,
+        legacyCalendarLink: legacyLink,
+        backupSearchLink: backupLink
+      });
+    });
+  });
+  renderReturnLinks();
+}
+
+function makeNeverSameUrl(url){
+  const randomPart = (() => {
+    try {
+      const arr = new Uint32Array(2);
+      crypto.getRandomValues(arr);
+      return `${arr[0].toString(36)}${arr[1].toString(36)}`;
+    } catch(e) {
+      return Math.random().toString(36).slice(2,12);
+    }
+  })();
+
+  const uniqueValue = [
+    Date.now(),
+    Math.floor((performance.now ? performance.now() : Math.random() * 1000000) * 1000),
+    randomPart
+  ].join('-');
+
+  try{
+    const u = new URL(url);
+    // Southwest should ignore cb, but Chrome/Southwest sees every URL as brand new.
+    u.searchParams.set('cb', uniqueValue);
+    return u.toString();
+  }catch(e){
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}cb=${encodeURIComponent(uniqueValue)}`;
+  }
+}
+
+function prepareSouthwestLink(anchor){
+  const baseUrl = anchor.getAttribute('data-base-url') || anchor.href;
+  if(baseUrl){
+    anchor.href = makeNeverSameUrl(baseUrl);
+    // Unique target prevents Chrome/browser from reusing an existing Southwest tab/window.
+    anchor.target = `sw_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+    anchor.rel = 'noopener';
+  }
+  return true;
+}
+
+function refreshSouthwestHref(anchor){
+  return prepareSouthwestLink(anchor);
+}
+
+function manualSearchText(origin, dest, calendarDate){
+  return `Southwest Low Fare Calendar manual search: ${origin} to ${dest}, one-way, 1 adult, month starting ${calendarDate}`;
+}
+
+function renderReturnLinks(){
+  const box = $('returnLinksBox');
+  if(!generatedReturns.length){
+    box.innerHTML = '<div class="muted">No return links generated yet.</div>';
+    return;
+  }
+
+  const grouped = new Map();
+  generatedReturns.forEach(r => {
+    const key = `${r.returnDeparture}|${r.returnArrival}|${r.returnCalendarDate}`;
+    if(!grouped.has(key)){
+      grouped.set(key, {
+        returnDeparture: r.returnDeparture,
+        returnArrival: r.returnArrival,
+        returnCalendarDate: r.returnCalendarDate,
+        returnLink: r.returnLink,
+        legacyCalendarLink: r.legacyCalendarLink,
+        backupSearchLink: r.backupSearchLink,
+        checks: []
+      });
+    }
+    grouped.get(key).checks.push(r);
+  });
+
+  const groups = Array.from(grouped.values());
+  const topNote = `<div class="notice"><b>${generatedReturns.length}</b> return date checks generated across <b>${groups.length}</b> unique Southwest calendar page(s). Duplicate route/month links are grouped together. Each return group has one calendar link. A unique cache-buster and unique tab target are added every time you click a return calendar link, so the URL is never exactly the same twice and Chrome should not reuse an existing Southwest tab.</div>`;
+
+  box.innerHTML = topNote + groups.map((g, idx) => {
+    const checksHtml = g.checks
+      .sort((a,b) => a.returnTargetDate.localeCompare(b.returnTargetDate) || a.outboundDate.localeCompare(b.outboundDate))
+      .map(r => `
+        <div class="small" style="margin:6px 0 0 12px;">
+          <b>Departure:</b> ${escapeHtml(r.outboundDeparture)} → ${escapeHtml(r.outboundArrival)} | ${escapeHtml(formatLongDate(r.outboundDate))} | $${escapeHtml(String(r.outboundFare))}
+          <br>
+          <b>Return date to check:</b> ${escapeHtml(formatLongDate(r.returnTargetDate))} <span class="badge green">${escapeHtml(String(r.daysOut))} day trip</span>
+        </div>
+      `).join('');
+
+    return `
+      <div class="returnItem">
+        <div><b>${escapeHtml(g.returnDeparture)} → ${escapeHtml(g.returnArrival)}</b>
+          <span class="badge">${escapeHtml(g.returnCalendarDate.slice(0,7))}</span>
+          <span class="badge green">${g.checks.length} date check${g.checks.length === 1 ? '' : 's'}</span>
+        </div>
+        <div class="small">Calendar opens at <b>${escapeHtml(g.returnCalendarDate)}</b>.</div>
+        <div>
+          <a href="${escapeAttr(makeNeverSameUrl(g.legacyCalendarLink))}" data-base-url="${escapeAttr(g.legacyCalendarLink)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Open return calendar</a>
+        </div>
+        ${checksHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function updateSortHeaders(){
+  
+let roundTripRows = [];
+let rtSort = { key: 'total', direction: 'asc' };
+
+function dayFilterMatches(weekday, filter){
+  if(!filter) return true;
+  if(filter === 'weekend') return ['Friday','Saturday','Sunday'].includes(weekday);
+  if(filter === 'midweek') return ['Tuesday','Wednesday'].includes(weekday);
+  return weekday === filter;
+}
+
+function getFareLink(row){
+  return row.url || southwestLegacyCalendarLink(row.departure, row.arrivalCode, firstOfMonth(row.date));
+}
+
+function buildRoundTrips(){
+  const from = String($('rtFrom').value || '').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  const toSearch = String($('rtToSearch').value || '').trim().toLowerCase();
+  const days = parseDaysOut($('rtDays').value);
+  const maxTotal = Number($('rtMaxTotal').value);
+  const maxOutbound = Number($('rtMaxOutbound').value);
+  const maxReturn = Number($('rtMaxReturn').value);
+  const startDate = $('rtStartDate').value;
+  const endDate = $('rtEndDate').value;
+  const departDay = $('rtDepartDay').value;
+  const returnDay = $('rtReturnDay').value;
+  const nonstop = $('rtNonstop').value;
+  const limit = Math.max(1, Number($('rtLimit').value) || 200);
+
+  if(!allRows.length){
+    alert('Upload fare CSVs first in the Upload Fare Results section.');
+    return;
+  }
+  if(!from || from.length !== 3){
+    alert('Enter a valid From airport, like MCI.');
+    return;
+  }
+
+  const returnIndex = new Map();
+  allRows.forEach(r => {
+    if(!r.departure || !r.arrivalCode || !r.date || r.fareNumber === null) return;
+    const key = `${r.departure}|${r.arrivalCode}|${r.date}`;
+    const existing = returnIndex.get(key);
+    if(!existing || r.fareNumber < existing.fareNumber) returnIndex.set(key, r);
+  });
+
+  const trips = [];
+  const outboundRows = allRows.filter(r => {
+    if(r.departure !== from) return false;
+    if(!r.arrivalCode || r.arrivalCode === from) return false;
+    if(startDate && r.date < startDate) return false;
+    if(endDate && r.date > endDate) return false;
+    if(!dayFilterMatches(r.weekday, departDay)) return false;
+    if(nonstop === 'yes' && r.nonstop !== 'Yes') return false;
+    if(nonstop === 'no' && r.nonstop !== 'No') return false;
+    if(isFinite(maxOutbound) && maxOutbound > 0 && r.fareNumber > maxOutbound) return false;
+    if(toSearch){
+      const hay = `${r.arrivalCode} ${r.city} ${r.departure}-${r.arrivalCode}`.toLowerCase();
+      if(!hay.includes(toSearch)) return false;
+    }
+    return true;
+  });
+
+  outboundRows.forEach(out => {
+    days.forEach(dayCount => {
+      const returnDate = addDays(out.date, dayCount);
+      const returnKey = `${out.arrivalCode}|${from}|${returnDate}`;
+      const ret = returnIndex.get(returnKey);
+      if(!ret) return;
+      if(!dayFilterMatches(ret.weekday, returnDay)) return;
+      if(isFinite(maxReturn) && maxReturn > 0 && ret.fareNumber > maxReturn) return;
+
+      const total = out.fareNumber + ret.fareNumber;
+      if(isFinite(maxTotal) && maxTotal > 0 && total > maxTotal) return;
+
+      trips.push({
+        destination: out.arrivalCode,
+        city: out.city || AIRPORTS[out.arrivalCode] || '',
+        outboundRoute: `${out.departure} → ${out.arrivalCode}`,
+        returnRoute: `${ret.departure} → ${ret.arrivalCode}`,
+        departDate: out.date,
+        departWeekday: out.weekday,
+        returnDate: ret.date,
+        returnWeekday: ret.weekday,
+        tripDays: dayCount,
+        outboundFare: out.fareNumber,
+        returnFare: ret.fareNumber,
+        total,
+        nonstop: out.nonstop,
+        outboundLink: getFareLink(out),
+        returnLink: getFareLink(ret)
+      });
+    });
+  });
+
+  roundTripRows = trips;
+  sortRoundTrips();
+  renderRoundTrips(roundTripRows.slice(0, limit));
+}
+
+function sortRoundTrips(){
+  roundTripRows.sort((a,b) => {
+    const key = rtSort.key;
+    let av = a[key], bv = b[key];
+    if(['total','tripDays','outboundFare','returnFare'].includes(key)){
+      av = Number(av ?? 999999);
+      bv = Number(bv ?? 999999);
+      return rtSort.direction === 'asc' ? av - bv : bv - av;
+    }
+    av = String(av ?? '').toLowerCase();
+    bv = String(bv ?? '').toLowerCase();
+    const result = av.localeCompare(bv);
+    return rtSort.direction === 'asc' ? result : -result;
+  });
+}
+
+function renderRoundTrips(rows){
+  const body = $('roundTripBody');
+  updateRoundTripSortHeaders();
+
+  if(!allRows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted">Upload fare CSVs, then click Find Round Trips.</td></tr>';
+    return;
+  }
+  if(!rows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted" style="height:90px;">No matching round trips found. Try more trip days, upload return scrape files, or loosen the filters.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(r => {
+    const destText = `${r.destination} — ${r.city}`;
+    return `<tr>
+      <td class="price">$${escapeHtml(String(r.total))}</td>
+      <td title="${escapeAttr(destText)}">${escapeHtml(destText)}</td>
+      <td>${escapeHtml(r.departDate)}</td>
+      <td>${escapeHtml(r.returnDate)}</td>
+      <td>${escapeHtml(String(r.tripDays))}</td>
+      <td>$${escapeHtml(String(r.outboundFare))}</td>
+      <td>$${escapeHtml(String(r.returnFare))}</td>
+      <td>${escapeHtml(r.departWeekday)}</td>
+      <td>${escapeHtml(r.returnWeekday)}</td>
+      <td>
+        <a class="rtLink" href="${escapeAttr(makeNeverSameUrl(r.outboundLink))}" data-base-url="${escapeAttr(r.outboundLink)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Out</a>
+        <a class="rtLink" href="${escapeAttr(makeNeverSameUrl(r.returnLink))}" data-base-url="${escapeAttr(r.returnLink)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Back</a>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateRoundTripSortHeaders(){
+  document.querySelectorAll('#roundTripTable th[data-rt-sort]').forEach(th => {
+    th.classList.remove('rtSortedAsc','rtSortedDesc');
+    if(th.dataset.rtSort === rtSort.key){
+      th.classList.add(rtSort.direction === 'asc' ? 'rtSortedAsc' : 'rtSortedDesc');
+    }
+  });
+}
+
+function clearRoundTripFilters(){
+  $('rtFrom').value = 'MCI';
+  $('rtToSearch').value = '';
+  $('rtDays').value = '';
+  $('rtMaxTotal').value = '';
+  $('rtStartDate').value = '';
+  $('rtEndDate').value = '';
+  $('rtDepartDay').value = '';
+  $('rtReturnDay').value = '';
+  $('rtMaxOutbound').value = '';
+  $('rtMaxReturn').value = '';
+  $('rtNonstop').value = '';
+  $('rtLimit').value = '200';
+  rtSort = { key: 'total', direction: 'asc' };
+  roundTripRows = [];
+  renderRoundTrips([]);
+}
+
+function exportRoundTrips(){
+  if(!roundTripRows.length){
+    alert('Find round trips first.');
+    return;
+  }
+  const limit = Math.max(1, Number($('rtLimit').value) || 200);
+  downloadCSV('southwest-best-round-trips.csv', roundTripRows.slice(0, limit));
+}
+
+document.querySelectorAll('#resultsTable th[data-sort]').forEach(th => {
+    th.classList.remove('sortedAsc','sortedDesc');
+    if(th.dataset.sort === columnSort.key){
+      th.classList.add(columnSort.direction === 'asc' ? 'sortedAsc' : 'sortedDesc');
+    }
+  });
+}
+
+function updateSelectedCount(){
+  $('selectedCount').textContent = `Selected outbound fares: ${selectedKeys.size}`;
+}
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+function toCSV(rows){
+  if(!rows.length) return '';
+  const headers = Object.keys(rows[0]);
+  const quote = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  return [headers.join(','), ...rows.map(r => headers.map(h => quote(r[h])).join(','))].join('\n');
+}
+function downloadCSV(filename, rows){
+  const csv = toCSV(rows);
+  if(!csv){ alert('Nothing to export.'); return; }
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 100);
+}
+
+$('fileInput').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []);
+  if(!files.length) return;
+  let first = allRows.length === 0;
+  for(const f of files){
+    const text = await f.text();
+    loadData(text, !first);
+    first = false;
+  }
+});
+
+$('loadPasteBtn').addEventListener('click', () => {
+  const text = $('pasteInput').value.trim();
+  if(!text){ alert('Paste CSV text first.'); return; }
+  loadData(text);
+});
+
+$('demoBtn').addEventListener('click', () => {
+  const demo = `departure,arrivalCode,month,date,weekday,fare,fareNumber,selected,url,capturedAt
+MCI,ABQ,2026-07,2026-07-07,Tuesday,$89,89,No,${southwestLink('MCI','ABQ','2026-07-01')},demo
+MCI,TPA,2026-07,2026-07-11,Saturday,$165,165,No,${southwestLink('MCI','TPA','2026-07-01')},demo
+MCI,DEN,2026-08,2026-08-04,Tuesday,$59,59,No,${southwestLink('MCI','DEN','2026-08-01')},demo
+MCI,LAS,2026-09,2026-09-18,Friday,$99,99,No,${southwestLink('MCI','LAS','2026-09-01')},demo`;
+  loadData(demo);
+});
+
+$('clearBtn').addEventListener('click', () => {
+  allRows=[]; shownRows=[]; selectedKeys.clear(); generatedReturns=[]; columnSort = { key: null, direction: "asc" };
+  $('pasteInput').value=''; $('fileInput').value='';
+  applyFilters();
+  $('returnLinksBox').innerHTML = '<div class="muted">Select outbound fares below, enter days out, then generate return calendar links.</div>';
+});
+$('saveFareDataBtn').addEventListener('click', () => saveFareData(false));
+$('restoreFareDataBtn').addEventListener('click', () => restoreFareData(false));
+$('clearSavedFareDataBtn').addEventListener('click', clearSavedFareData);
+$('exportAllFareDataBtn').addEventListener('click', () => downloadCSV('southwest-fare-data-backup.csv', allRows));
+
+
+const debouncedApplyFilters = debounce(applyFilters, 500);
+
+['searchText','startDate','endDate','weekdayFilter','nonstopFilter','sortBy','limitRows'].forEach(id => {
+  $(id).addEventListener('input', applyFilters);
+  $(id).addEventListener('change', applyFilters);
+});
+
+// Max price waits until you pause typing so entering 100 does not filter at 1 and 10 first.
+$('maxPrice').addEventListener('input', debouncedApplyFilters);
+$('maxPrice').addEventListener('change', applyFilters);
+$('maxPrice').addEventListener('keydown', e => {
+  if(e.key === 'Enter') applyFilters();
+});
+$('applyBtn').addEventListener('click', applyFilters);
+$('sortBy').addEventListener('change', () => {
+  columnSort = { key: null, direction: "asc" };
+  applyFilters();
+});
+
+$('quickPills').addEventListener('click', e => {
+  const btn = e.target.closest('.pill');
+  if(!btn) return;
+  if(btn.dataset.price) $('maxPrice').value = btn.dataset.price;
+  if(btn.dataset.weekday) $('weekdayFilter').value = btn.dataset.weekday;
+  if(btn.dataset.nonstop) $('nonstopFilter').value = btn.dataset.nonstop;
+  applyFilters();
+});
+
+$('selectShownBtn').addEventListener('click', () => {
+  shownRows.forEach(r => selectedKeys.add(r.key));
+  renderTable(); updateSelectedCount();
+});
+$('clearSelectionsBtn').addEventListener('click', () => {
+  selectedKeys.clear(); renderTable(); updateSelectedCount();
+});
+$('generateReturnsBtn').addEventListener('click', generateReturnLinks);
+$('copyReturnsBtn').addEventListener('click', async () => {
+  if(!generatedReturns.length){ alert('Generate return links first.'); return; }
+  const txt = generatedReturns.map(r => r.returnLink).join('\n');
+  await navigator.clipboard.writeText(txt);
+  alert(`Copied ${generatedReturns.length} return links.`);
+});
+$('exportReturnsBtn').addEventListener('click', () => downloadCSV('southwest-return-links.csv', generatedReturns));
+$('exportShownBtn').addEventListener('click', () => downloadCSV('southwest-shown-fares.csv', shownRows));
+$('exportSelectedBtn').addEventListener('click', () => downloadCSV('southwest-selected-outbound-fares.csv', getSelectedRows()));
+
+$('clearFiltersBtn').addEventListener('click', () => {
+  $('searchText').value = '';
+  $('maxPrice').value = '';
+  $('startDate').value = '';
+  $('endDate').value = '';
+  $('weekdayFilter').value = '';
+  $('nonstopFilter').value = '';
+  $('sortBy').value = 'fareAsc';
+  $('limitRows').value = '300';
+  columnSort = { key: null, direction: "asc" };
+  applyFilters();
+});
+
+
+let roundTripRows = [];
+let rtSort = { key: 'total', direction: 'asc' };
+
+function dayFilterMatches(weekday, filter){
+  if(!filter) return true;
+  if(filter === 'weekend') return ['Friday','Saturday','Sunday'].includes(weekday);
+  if(filter === 'midweek') return ['Tuesday','Wednesday'].includes(weekday);
+  return weekday === filter;
+}
+
+function getFareLink(row){
+  return row.url || southwestLegacyCalendarLink(row.departure, row.arrivalCode, firstOfMonth(row.date));
+}
+
+function buildRoundTrips(){
+  const from = String($('rtFrom').value || '').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+  const toSearch = String($('rtToSearch').value || '').trim().toLowerCase();
+  const days = parseDaysOut($('rtDays').value);
+  const maxTotal = Number($('rtMaxTotal').value);
+  const maxOutbound = Number($('rtMaxOutbound').value);
+  const maxReturn = Number($('rtMaxReturn').value);
+  const startDate = $('rtStartDate').value;
+  const endDate = $('rtEndDate').value;
+  const departDay = $('rtDepartDay').value;
+  const returnDay = $('rtReturnDay').value;
+  const nonstop = $('rtNonstop').value;
+  const limit = Math.max(1, Number($('rtLimit').value) || 200);
+
+  if(!allRows.length){
+    alert('Upload fare CSVs first in the Upload Fare Results section.');
+    return;
+  }
+  if(!from || from.length !== 3){
+    alert('Enter a valid From airport, like MCI.');
+    return;
+  }
+
+  const returnIndex = new Map();
+  allRows.forEach(r => {
+    if(!r.departure || !r.arrivalCode || !r.date || r.fareNumber === null) return;
+    const key = `${r.departure}|${r.arrivalCode}|${r.date}`;
+    const existing = returnIndex.get(key);
+    if(!existing || r.fareNumber < existing.fareNumber) returnIndex.set(key, r);
+  });
+
+  const trips = [];
+  const outboundRows = allRows.filter(r => {
+    if(r.departure !== from) return false;
+    if(!r.arrivalCode || r.arrivalCode === from) return false;
+    if(startDate && r.date < startDate) return false;
+    if(endDate && r.date > endDate) return false;
+    if(!dayFilterMatches(r.weekday, departDay)) return false;
+    if(nonstop === 'yes' && r.nonstop !== 'Yes') return false;
+    if(nonstop === 'no' && r.nonstop !== 'No') return false;
+    if(isFinite(maxOutbound) && maxOutbound > 0 && r.fareNumber > maxOutbound) return false;
+    if(toSearch){
+      const hay = `${r.arrivalCode} ${r.city} ${r.departure}-${r.arrivalCode}`.toLowerCase();
+      if(!hay.includes(toSearch)) return false;
+    }
+    return true;
+  });
+
+  outboundRows.forEach(out => {
+    days.forEach(dayCount => {
+      const returnDate = addDays(out.date, dayCount);
+      const returnKey = `${out.arrivalCode}|${from}|${returnDate}`;
+      const ret = returnIndex.get(returnKey);
+      if(!ret) return;
+      if(!dayFilterMatches(ret.weekday, returnDay)) return;
+      if(isFinite(maxReturn) && maxReturn > 0 && ret.fareNumber > maxReturn) return;
+
+      const total = out.fareNumber + ret.fareNumber;
+      if(isFinite(maxTotal) && maxTotal > 0 && total > maxTotal) return;
+
+      trips.push({
+        destination: out.arrivalCode,
+        city: out.city || AIRPORTS[out.arrivalCode] || '',
+        outboundRoute: `${out.departure} → ${out.arrivalCode}`,
+        returnRoute: `${ret.departure} → ${ret.arrivalCode}`,
+        departDate: out.date,
+        departWeekday: out.weekday,
+        returnDate: ret.date,
+        returnWeekday: ret.weekday,
+        tripDays: dayCount,
+        outboundFare: out.fareNumber,
+        returnFare: ret.fareNumber,
+        total,
+        nonstop: out.nonstop,
+        outboundLink: getFareLink(out),
+        returnLink: getFareLink(ret)
+      });
+    });
+  });
+
+  roundTripRows = trips;
+  sortRoundTrips();
+  renderRoundTrips(roundTripRows.slice(0, limit));
+}
+
+function sortRoundTrips(){
+  roundTripRows.sort((a,b) => {
+    const key = rtSort.key;
+    let av = a[key], bv = b[key];
+    if(['total','tripDays','outboundFare','returnFare'].includes(key)){
+      av = Number(av ?? 999999);
+      bv = Number(bv ?? 999999);
+      return rtSort.direction === 'asc' ? av - bv : bv - av;
+    }
+    av = String(av ?? '').toLowerCase();
+    bv = String(bv ?? '').toLowerCase();
+    const result = av.localeCompare(bv);
+    return rtSort.direction === 'asc' ? result : -result;
+  });
+}
+
+function renderRoundTrips(rows){
+  const body = $('roundTripBody');
+  updateRoundTripSortHeaders();
+
+  if(!allRows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted">Upload fare CSVs, then click Find Round Trips.</td></tr>';
+    return;
+  }
+  if(!rows.length){
+    body.innerHTML = '<tr><td colspan="10" class="muted" style="height:90px;">No matching round trips found. Try more trip days, upload return scrape files, or loosen the filters.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(r => {
+    const destText = `${r.destination} — ${r.city}`;
+    return `<tr>
+      <td class="price">$${escapeHtml(String(r.total))}</td>
+      <td title="${escapeAttr(destText)}">${escapeHtml(destText)}</td>
+      <td>${escapeHtml(r.departDate)}</td>
+      <td>${escapeHtml(r.returnDate)}</td>
+      <td>${escapeHtml(String(r.tripDays))}</td>
+      <td>$${escapeHtml(String(r.outboundFare))}</td>
+      <td>$${escapeHtml(String(r.returnFare))}</td>
+      <td>${escapeHtml(r.departWeekday)}</td>
+      <td>${escapeHtml(r.returnWeekday)}</td>
+      <td>
+        <a class="rtLink" href="${escapeAttr(makeNeverSameUrl(r.outboundLink))}" data-base-url="${escapeAttr(r.outboundLink)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Out</a>
+        <a class="rtLink" href="${escapeAttr(makeNeverSameUrl(r.returnLink))}" data-base-url="${escapeAttr(r.returnLink)}" onmousedown="prepareSouthwestLink(this)" onclick="return prepareSouthwestLink(this)" target="_blank" rel="noopener">Back</a>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateRoundTripSortHeaders(){
+  document.querySelectorAll('#roundTripTable th[data-rt-sort]').forEach(th => {
+    th.classList.remove('rtSortedAsc','rtSortedDesc');
+    if(th.dataset.rtSort === rtSort.key){
+      th.classList.add(rtSort.direction === 'asc' ? 'rtSortedAsc' : 'rtSortedDesc');
+    }
+  });
+}
+
+function clearRoundTripFilters(){
+  $('rtFrom').value = 'MCI';
+  $('rtToSearch').value = '';
+  $('rtDays').value = '';
+  $('rtMaxTotal').value = '';
+  $('rtStartDate').value = '';
+  $('rtEndDate').value = '';
+  $('rtDepartDay').value = '';
+  $('rtReturnDay').value = '';
+  $('rtMaxOutbound').value = '';
+  $('rtMaxReturn').value = '';
+  $('rtNonstop').value = '';
+  $('rtLimit').value = '200';
+  rtSort = { key: 'total', direction: 'asc' };
+  roundTripRows = [];
+  renderRoundTrips([]);
+}
+
+function exportRoundTrips(){
+  if(!roundTripRows.length){
+    alert('Find round trips first.');
+    return;
+  }
+  const limit = Math.max(1, Number($('rtLimit').value) || 200);
+  downloadCSV('southwest-best-round-trips.csv', roundTripRows.slice(0, limit));
+}
+
+document.querySelectorAll('#resultsTable th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if(columnSort.key === key){
+      columnSort.direction = columnSort.direction === 'asc' ? 'desc' : 'asc';
+    } else {
+      columnSort.key = key;
+      columnSort.direction = key === 'fareNumber' ? 'asc' : 'asc';
+    }
+    applyFilters();
+  });
+});
+
+$('generateResearchLinksBtn').addEventListener('click', generateResearchLinks);
+$('copyResearchLinksBtn').addEventListener('click', copyResearchLinks);
+$('exportResearchLinksBtn').addEventListener('click', exportResearchLinks);
+$('clearResearchLinksBtn').addEventListener('click', clearResearchBuilder);
+
+$('airportPickerBtn').addEventListener('click', () => {
+  const p = $('airportPickerPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+$('monthPickerBtn').addEventListener('click', () => {
+  const p = $('monthPickerPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+$('airportSearch').addEventListener('input', renderAirportOptions);
+$('selectVisibleAirportsBtn').addEventListener('click', () => {
+  $('airportOptions').querySelectorAll('[data-airport]').forEach(btn => selectedAirports.add(btn.dataset.airport));
+  renderAirportOptions();
+  updatePickerSummaries();
+});
+$('clearAirportsBtn').addEventListener('click', () => {
+  selectedAirports.clear();
+  renderAirportOptions();
+  updatePickerSummaries();
+});
+$('selectAllMonthsBtn').addEventListener('click', () => {
+  BUILDER_MONTHS.forEach(m => selectedMonths.add(m.value));
+  renderMonthOptions();
+  updatePickerSummaries();
+});
+$('clearMonthsBtn').addEventListener('click', () => {
+  selectedMonths.clear();
+  renderMonthOptions();
+  updatePickerSummaries();
+});
+
+renderAirportOptions();
+renderMonthOptions();
+updatePickerSummaries();
+
+$('findRoundTripsBtn').addEventListener('click', buildRoundTrips);
+$('clearRoundTripFiltersBtn').addEventListener('click', clearRoundTripFilters);
+$('exportRoundTripsBtn').addEventListener('click', exportRoundTrips);
+
+['rtFrom','rtToSearch','rtDays','rtMaxTotal','rtStartDate','rtEndDate','rtDepartDay','rtReturnDay','rtMaxOutbound','rtMaxReturn','rtNonstop','rtLimit'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    if(roundTripRows.length) buildRoundTrips();
+  });
+});
+
+const rtDebouncedBuild = debounce(() => {
+  if(roundTripRows.length) buildRoundTrips();
+}, 500);
+['rtToSearch','rtDays','rtMaxTotal','rtMaxOutbound','rtMaxReturn','rtLimit'].forEach(id => {
+  $(id).addEventListener('input', rtDebouncedBuild);
+});
+
+document.querySelectorAll('#roundTripTable th[data-rt-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.rtSort;
+    if(rtSort.key === key){
+      rtSort.direction = rtSort.direction === 'asc' ? 'desc' : 'asc';
+    } else {
+      rtSort.key = key;
+      rtSort.direction = ['total','outboundFare','returnFare','tripDays'].includes(key) ? 'asc' : 'asc';
+    }
+    sortRoundTrips();
+    const limit = Math.max(1, Number($('rtLimit').value) || 200);
+    renderRoundTrips(roundTripRows.slice(0, limit));
+  });
+});
+
+function switchTab(tabName){
+  document.querySelectorAll('.tabBtn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tabSection').forEach(sec => {
+    sec.classList.toggle('active', sec.id === `tab-${tabName}`);
+  });
+}
+
+document.querySelectorAll('.tabBtn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// Restore saved fare rows automatically when the dashboard opens.
+restoreFareData(true);
+
+applyFilters();
+</script>
+</body>
+</html>
